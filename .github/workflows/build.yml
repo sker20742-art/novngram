@@ -1,0 +1,22 @@
+name: Novngram mod
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc
+          sudo apt-get update && sudo apt-get install -y ninja-build yasm nasm
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "ndk;27.2.12479018" >/dev/null
+          git clone --recursive --shallow-submodules --depth 1 https://github.com/DrKLO/Telegram.git tg
+      - run: python3 mod.py
+        env:
+          API_ID: ${{ secrets.API_ID }}
+          API_HASH: ${{ secrets.API_HASH }}
+      - run: cd tg && ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone
+      - uses: actions/upload-artifact@v4
+        with: {name: Novngram, path: "tg/**/outputs/apk/**/*.apk"}
